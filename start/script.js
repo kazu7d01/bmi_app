@@ -1,3 +1,4 @@
+import { calculateBMI,getJudgement } from "./functions.js";
 // BMIを表示する要素を取得する
 
 // 要素のテキストを書き換える
@@ -20,9 +21,35 @@ const bmiResult = document.querySelector('#bmi-result') ;
 // console.log(bmiResult,heightInput,weightInput,calcBtn,bmiResult);
 // 計算履歴を表示する要素を取得
 const historyList = document.querySelector('#history-list');
+// 9.表示領域の取得
+const judgement = document.getElementById('judgment-result');
 
-// 計算履歴保存用の配列
-const historyData = [];
+// 関数の定義
+
+
+// 履歴一覧を描画する関数
+const renderHistory = () =>{
+    historyList.innerHTML = '';
+    historyData.forEach((history)=>{
+        const liElm = document.createElement('li');
+        liElm.className = 'list-group-item d-flex justify-content-between align-items-center'
+        liElm.innerHTML = `<span class="text-muted small">${new Date(history.date).toLocaleString('ja-JP')}</span>
+        <span>BMI:${history.bmi}</span>
+        <span>${history.judge}</span>`;
+        historyList.appendChild(liElm);
+    })
+};
+
+// 計算履歴保存用の配列(localStorageからデータを読み込み。何もない場合は空表示)
+const savedData = localStorage.getItem('bmiHistory');
+// 三項(条件)演算子
+let historyData = savedData ? JSON.parse(savedData) :[];
+if(savedData){
+    historyData = JSON.parse(savedData);
+}
+
+// ページを開いたときに履歴を表示
+renderHistory();
 
 // 「計算する」ボタンがクリックされたときの処理を追加しよう
 // 例: calcBtn.addEventListener('click', () => { ... });
@@ -31,10 +58,8 @@ calcBtn.addEventListener('click',() => {
     console.log('クリックしました');
     // 5.入力された身長の値を取得
     const heightValue = heightInput.value;
-    console.log(heightValue);
     // 6.入力された体重の値を取得
     const weightValue = weightInput.value;
-    console.log(weightValue);
 
     // 追加機能2:入力値の検証
     // 空文字（未入力）のチェック
@@ -48,30 +73,15 @@ calcBtn.addEventListener('click',() => {
         return; //プログラムを終了させる。
     }
 
-    // 身長の単位を変換
-    // const convertedHeightValue = heightValue / 100;
-
     // 7.BMIを計算する(体重[kg]÷（身長[m]×身長[m]）)
-    const bmi = Math.round((weightValue / ((heightValue * 0.01)**2)) * 100) / 100;
+    const bmi = calculateBMI(heightValue,weightValue);
     console.log(bmi);
     // 8.計算結果をbmiResultに表示する
     bmiResult.innerText = bmi;
 
     // 追加機能1:肥満度判定
-    // 9.表示領域の取得
-    const judgment = document.getElementById('judgment-result');
-    console.log(judgment);
-    // getElementByIdでIDをとる場合は、#が不要
-    let judgementText = '';
-    if(bmi < 18.5){
-        judgementText ='低体重';
-    } else if(bmi < 25) {
-        judgementText ='普通体重';
-    } else {
-        judgementText ='肥満';
-    }
-    // 判定結果を画面に表示
-    judgment.innerText = judgementText;
+    const judgement = getJudgement(bmi);
+    console.log(judgement);
 
     // 追加機能3:計算履歴の表示
     // 1.履歴のオブジェクトを作る
@@ -87,23 +97,16 @@ calcBtn.addEventListener('click',() => {
     console.log(year,month,date,hour,min,sec);
     const new_Record = {
         bmi:bmi,
-        judge:judgementText,
+        judge:judgement,
         date: `${year}-${month}-${date}T${hour}:${min}:${sec}`,
     }
     // 2.履歴の配列にオブジェクトを入れる
     historyData.unshift(new_Record);
     console.log(historyData);
+    // 2-2. historyDataをbmiHistoryキーでlocalStorageに入れる。
+    localStorage.setItem('bmiHistory',JSON.stringify(historyData));
     // 3.履歴一覧を画面に表示する
-    historyList.innerHTML = '';
-    for(let history of historyData){
-        const liElm = document.createElement('li');
-        liElm.className = 'list-group-item d-flex justify-content-between align-items-center'
-        liElm.innerHTML = `<span class="text-muted small">${new Date(history.date).toLocaleString('ja-JP')}</span>
-        <span>BMI:${history.bmi}</span>
-        <span>${history.judge}</span>`;
-        historyList.appendChild(liElm);
-    }
-
+    renderHistory();
 });
 
 
